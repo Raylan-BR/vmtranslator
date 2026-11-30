@@ -2,6 +2,8 @@
 
 Tradutor da linguagem VM do curso **nand2tetris** (projetos 7 e 8) para Assembly **Hack**. Recebe um arquivo `.vm` ou um diretório com vários `.vm` e gera um único `.asm` equivalente, que pode ser executado no CPUEmulator.
 
+Link do Vídeo: [Clique aqui](https://drive.google.com/file/d/1QNtGKrgP6H7V2HBKkCr5QOsyAytgoTEu/view?usp=sharing).
+
 ## 1. Integrantes
 
 - **Raylan Bruno Santana Carvalho** — Matrícula: `20260001132`
@@ -286,3 +288,76 @@ Depois de traduzir um programa e executar o `.asm` no CPUEmulator com o `.tst` c
 | StaticsTest | `static` separado por arquivo (`Class1.vm` e `Class2.vm`) com bootstrap | `SP` = 263, RAM[261] = -2 (6 - 8, do `Class1`) e RAM[262] = 8 (23 - 15, do `Class2`) |
 
 Os mesmos valores são conferidos pelos testes do `CodeWriterTest` (seção 5), então `mvn test` passando significa que todos os programas acima produzem o resultado esperado.
+
+## 8. Funcionalidades implementadas
+
+- [x] Leitura de um arquivo `.vm` ou de um diretório com vários `.vm` (saída única `.asm`)
+- [x] Remoção de comentários (inteiros e no fim da linha), linhas vazias e espaços extras
+- [x] Rejeição de comandos desconhecidos e de segmentos inválidos (com exceção)
+- [x] Comandos aritméticos e lógicos: `add`, `sub`, `neg`, `and`, `or`, `not`
+- [x] Comparações `eq`, `gt`, `lt`, com rótulos únicos por comparação
+- [x] `push`/`pop` em todos os segmentos: `constant`, `local`, `argument`, `this`, `that`, `pointer`, `temp`, `static`
+- [x] `static` separado por arquivo (`Arquivo.i`)
+- [x] Controle de fluxo: `label`, `goto`, `if-goto`, com rótulos no escopo da função (`Funcao$X`)
+- [x] Funções: `function`, `call` e `return`, com endereços de retorno únicos
+- [x] Bootstrap (`SP = 256` e `call Sys.init 0`) gerado automaticamente quando existe `Sys.vm`
+
+## 9. Resultado dos testes
+
+Resultado de `mvn test`: **41 testes, 41 passaram, 0 falharam**.
+
+### Validações oficiais (nand2tetris)
+
+| Projeto | Programa | Teste | Resultado |
+|---|---|---|---|
+| 7 | SimpleAdd | `validacaoOficialSimpleAdd` | ✅ Passou |
+| 7 | StackTest | `validacaoOficialStackTest` | ✅ Passou |
+| 7 | BasicTest | `validacaoOficialBasicTest` | ✅ Passou |
+| 7 | PointerTest | `validacaoOficialPointerTest` | ✅ Passou |
+| 7 | StaticTest | `validacaoOficialStaticTest` | ✅ Passou |
+| 8 | BasicLoop | `validacaoOficialBasicLoop` | ✅ Passou |
+| 8 | FibonacciSeries | `validacaoOficialFibonacciSeries` | ✅ Passou |
+| 8 | SimpleFunction | `validacaoOficialSimpleFunction` | ✅ Passou |
+| 8 | NestedCall | `validacaoOficialNestedCall` | ✅ Passou |
+| 8 | FibonacciElement | `validacaoOficialFibonacciElement` | ✅ Passou |
+| 8 | StaticsTest | `validacaoOficialStaticsTest` | ✅ Passou |
+
+### `ParserTest`
+
+| Teste | Resultado |
+|---|---|
+| `deveIgnorarArquivoVazioOuApenasComentarios` | ✅ Passou |
+| `deveLimparComentariosInlineEEspacosIrregulares` | ✅ Passou |
+| `deveProcessarSequenciaCompletaComLixoNoFinal` | ✅ Passou |
+| `deveReconhecerTodosOsComandosAritmeticosELogicos` | ✅ Passou |
+| `deveReconhecerComandosDeFluxoDePrograma` | ✅ Passou |
+| `deveReconhecerComandosDeFuncao` | ✅ Passou |
+| `deveRejeitarComandoDesconhecido` | ✅ Passou |
+| `deveExtrairArgumentosDoBasicLoop` | ✅ Passou |
+| `deveExtrairArgumentosDoSimpleFunction` | ✅ Passou |
+| `deveExtrairArgumentosDeFuncoesECallsDoStaticsTest` | ✅ Passou |
+| `deveLerTodosOsArquivosOficiaisDoProject08` | ✅ Passou |
+
+### `CodeWriterTest` (unitários)
+
+| Teste | Resultado |
+|---|---|
+| `operacoesBinariasRespeitamOrdemDosOperandos` | ✅ Passou |
+| `operacoesUnariasNaoAlteramSP` | ✅ Passou |
+| `comparacoesRetornamMenosUmOuZero` | ✅ Passou |
+| `cadaComparacaoGeraRotuloUnico` | ✅ Passou |
+| `comandoInvalidoLancaExcecao` | ✅ Passou |
+| `pushEPopEmCadaSegmento` | ✅ Passou |
+| `segmentosInvalidosLancamExcecao` | ✅ Passou |
+| `naoInicializaPonteiros` | ✅ Passou |
+| `rotulosForaDeFuncaoUsamPrefixoFixo` | ✅ Passou |
+| `rotulosDeFuncoesDiferentesNaoColidem` | ✅ Passou |
+| `ifGotoDesempilhaESaltaSomenteSeDiferenteDeZero` | ✅ Passou |
+| `functionInicializaVariaveisLocaisComZero` | ✅ Passou |
+| `functionComZeroVariaveisGeraApenasRotuloENaoAlteraPilha` | ✅ Passou |
+| `functionAtualizaEscopoDeRotulosInternos` | ✅ Passou |
+| `callSalvaFrameReposicionaPonteirosESaltaParaFuncao` | ✅ Passou |
+| `callSemArgumentosReposicionaARGParaMesmoEnderecoDeLCL` | ✅ Passou |
+| `multiplasChamadasGeramEnderecosDeRetornoExclusivos` | ✅ Passou |
+| `cicloCompletoCallFunctionReturnFuncionaComZeroArgumentos` | ✅ Passou |
+| `initInicializaSPEChamaSysInit` | ✅ Passou |
