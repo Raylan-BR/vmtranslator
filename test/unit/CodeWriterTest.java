@@ -119,6 +119,7 @@ class CodeWriterTest {
                 case "" -> false;
                 default -> throw new IllegalStateException("jump não suportado: " + jump);
             };
+            if (jmp && a == pc - 1) break; // (X) @X 0;JMP: laço de parada do programa
             if (jmp) pc = a - 1;
         }
     }
@@ -513,7 +514,7 @@ class CodeWriterTest {
         ram[0] = 317; ram[1] = 317; ram[2] = 310; ram[3] = 3000; ram[4] = 4000;
         ram[310] = 1234; ram[311] = 37;
         ram[312] = 1000;
-        ram[313] = 305; ram[314] = 300; ram[315] = 3010; ram[316] = 3020;
+        ram[313] = 305; ram[314] = 300; ram[315] = 3010; ram[316] = 4010;
 
         execute(translate(Files.readString(new File("test/validation/project8/SimpleFunction/SimpleFunction.vm").toPath()), "SimpleFunction"), ram);
 
@@ -522,7 +523,7 @@ class CodeWriterTest {
         assertEquals(305, ram[1]);
         assertEquals(300, ram[2]);
         assertEquals(3010, ram[3]);
-        assertEquals(3020, ram[4]);
+        assertEquals(4010, ram[4]);
     }
     @Test
     void initInicializaSPEChamaSysInit() throws IOException {
@@ -534,5 +535,37 @@ class CodeWriterTest {
 
         assertTrue(asm.startsWith("@256\nD=A\n@SP\nM=D\n"), "Deve inicializar SP com 256");
         assertTrue(asm.contains("@Sys.init\n0;JMP\n"), "Deve saltar para Sys.init");
+    }
+
+    // Roda o Main de verdade sobre um diretório do projeto 8 e executa o .asm gerado.
+    // Main está no pacote padrão, então só é acessível por reflexão.
+    private static short[] runMainOnDir(String dir, int... init) throws Exception {
+        File folder = new File("test/validation/project8/" + dir);
+        Class.forName("Main").getMethod("main", String[].class).invoke(null, (Object) new String[] { folder.getPath() });
+        short[] ram = new short[4096];
+        for (int i = 0; i < init.length; i++) ram[i] = (short) init[i];
+        execute(Files.readString(new File(folder, dir + ".asm").toPath()), ram);
+        return ram;
+    }
+
+    @Test
+    void validacaoOficialNestedCall() throws Exception {
+        short[] ram = runMainOnDir("NestedCall");
+        assertArrayEquals(new short[] { 261, 261, 256, 4000, 5000, 135, 246 }, java.util.Arrays.copyOfRange(ram, 0, 7));
+    }
+
+    @Test
+    void validacaoOficialFibonacciElement() throws Exception {
+        short[] ram = runMainOnDir("FibonacciElement");
+        assertEquals(262, ram[0]);
+        assertEquals(3, ram[261]);
+    }
+
+    @Test
+    void validacaoOficialStaticsTest() throws Exception {
+        short[] ram = runMainOnDir("StaticsTest");
+        assertEquals(263, ram[0]);
+        assertEquals(-2, ram[261]);
+        assertEquals(8, ram[262]);
     }
 }

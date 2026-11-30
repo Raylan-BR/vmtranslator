@@ -40,16 +40,17 @@ public class Main {
             asmFile = new File(input.getAbsoluteFile().getParentFile(), baseName(input) + ".asm");
         }
 
-        // Sys.vm presente => programa completo, precisa do bootstrap (writeInit, ainda não implementado).
+        // Sys.vm presente => programa completo: começa pelo bootstrap (SP=256, call Sys.init).
         boolean needsBootstrap = Arrays.stream(vmFiles).anyMatch(f -> f.getName().equals("Sys.vm"));
 
         try (CodeWriter writer = new CodeWriter(new FileWriter(asmFile, StandardCharsets.UTF_8))) {
+            if (needsBootstrap) writer.writeInit();
             for (File vmFile : vmFiles) {
                 writer.setFileName(baseName(vmFile)); // static vira <Arquivo>.<i>, separado por arquivo
                 translate(vmFile, writer);
             }
         }
-        System.out.println("Gerado: " + asmFile.getPath() + (needsBootstrap ? " (Sys.vm encontrado: requer bootstrap)" : ""));
+        System.out.println("Gerado: " + asmFile.getPath() + (needsBootstrap ? " (com bootstrap)" : ""));
     }
 
     private static void translate(File vmFile, CodeWriter writer) throws IOException {
@@ -63,6 +64,9 @@ public class Main {
                     case C_LABEL -> writer.writeLabel(parser.arg1());
                     case C_GOTO -> writer.writeGoto(parser.arg1());
                     case C_IF -> writer.writeIf(parser.arg1());
+                    case C_FUNCTION -> writer.writeFunction(parser.arg1(), parser.arg2());
+                    case C_CALL -> writer.writeCall(parser.arg1(), parser.arg2());
+                    case C_RETURN -> writer.writeReturn();
                 }
             }
         }

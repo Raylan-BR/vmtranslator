@@ -5,3 +5,5 @@ out/
 # saídas geradas pelo tradutor
 *.asm
 *.out
+
+.idea
